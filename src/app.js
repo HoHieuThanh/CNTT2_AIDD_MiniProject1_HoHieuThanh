@@ -1,7 +1,7 @@
 // Đặt lịch phòng họp tầng 3. Chạy: node src/app.js <lệnh> [tham số]
 // Hợp đồng các lệnh (kết quả in ra, câu lỗi, mã thoát): docs/hop_dong.md.
 const { docDuLieu, ghiDuLieu } = require('./kho');
-const { homNay, laNgay, inNgay } = require('./ngay');
+const { homNay, laNgay, inNgay, soNgay } = require('./ngay');
 const { chuanHoaMa, thanhPhut, dinhDangGio, kiemTraKhungGio, coTrungGio } = require('./tien_ich');
 
 const CACH_DUNG = [
@@ -121,6 +121,28 @@ function lenhDat(thamSo) {
   };
 }
 
+/** Hủy một lịch đặt theo mã đặt (không cho hủy lịch của ngày đã qua). */
+function lenhHuy(thamSo) {
+  if (thamSo.length !== 1 || !String(thamSo[0]).trim()) {
+    return { ma: 1, loi: ['Cách dùng: node src/app.js huy <mã đặt>'] };
+  }
+
+  const maNhap = String(thamSo[0]).trim();
+  const dsLich = docDuLieu('lich_dat');
+  const viTri = dsLich.findIndex(l => chuanHoaMa(l.ma) === chuanHoaMa(maNhap));
+  if (viTri < 0) {
+    return { ma: 1, loi: [`Không có lịch đặt ${maNhap}`] };
+  }
+
+  const lich = dsLich[viTri];
+  if (soNgay(homNay(), lich.ngay) < 0) {
+    return { ma: 1, loi: [`Không hủy được lịch đã qua: ${lich.ma}`] };
+  }
+
+  ghiDuLieu('lich_dat', dsLich.filter((_, i) => i !== viTri));
+  return { ma: 0, dong: [`Đã hủy ${lich.ma}`] };
+}
+
 // Chạy một lệnh. thamSo: mảng chữ sau "node src/app.js", ví dụ ['lich', '2026-12-21'].
 // Trả { ma: mã thoát, dong: các dòng in ra màn hình (console.log), loi: các dòng báo lỗi (console.error) }.
 function chay(thamSo) {
@@ -131,6 +153,7 @@ function chay(thamSo) {
   if (lenh === 'phong') return lenhPhong();
   if (lenh === 'lich') return lenhLich(con);
   if (lenh === 'dat') return lenhDat(con);
+  if (lenh === 'huy') return lenhHuy(con);
   return { ma: 1, loi: CACH_DUNG };
 }
 
@@ -141,4 +164,4 @@ if (require.main === module) {
   process.exitCode = kq.ma;
 }
 
-module.exports = { chay, CACH_DUNG, lenhPhong, lenhLich, sinhMaDat, lenhDat };
+module.exports = { chay, CACH_DUNG, lenhPhong, lenhLich, sinhMaDat, lenhDat, lenhHuy };
