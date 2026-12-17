@@ -4,6 +4,7 @@
 - `npm test`: chạy bộ test hợp đồng trong `test/hop_dong.test.js` (Node test runner, dùng bản sao `data/`).
 - `node scripts/thu.js phong`: chạy thử lệnh `phong` trên bản sao dữ liệu (`HOM_NAY=2026-12-18`), không đổi `data/`.
 - `node scripts/thu.js lich 2026-12-21`: chạy thử xem lịch đặt ngày 21/12/2026 trên bản sao dữ liệu.
+- `node scripts/thu.js trong 2026-12-21 09:30 60`: chạy thử lệnh `trong` tìm phòng còn trống đủ chỗ.
 - `node src/app.js <lệnh> [tham số]`: điểm vào chính của ứng dụng CLI.
 
 ## Cấu trúc thư mục

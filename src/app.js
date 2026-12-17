@@ -10,6 +10,7 @@ const CACH_DUNG = [
   '  node src/app.js lich [YYYY-MM-DD]                                            lịch đặt của một ngày',
   '  node src/app.js dat <mã phòng> <ngày> <giờ> <số phút> <số người> <người đặt>  đặt phòng',
   '  node src/app.js huy <mã đặt>                                                 hủy một lịch đặt',
+  '  node src/app.js trong <ngày> <giờ> <số phút> [số người]                      tìm phòng còn trống',
 ];
 
 /** Liệt kê danh sách phòng theo thứ tự trong phong.json. */
@@ -143,6 +144,39 @@ function lenhHuy(thamSo) {
   return { ma: 0, dong: [`Đã hủy ${lich.ma}`] };
 }
 
+/** Tra cứu các phòng còn trống và đủ chỗ theo ngày, giờ bắt đầu, số phút và số người tùy chọn. */
+function lenhTrong(thamSo) {
+  if (thamSo.length < 3 || thamSo.length > 4) {
+    return { ma: 1, loi: ['Cách dùng: node src/app.js trong <ngày> <giờ> <số phút> [số người]'] };
+  }
+
+  const ngay = String(thamSo[0]).trim();
+  const gio = String(thamSo[1]).trim();
+  const phutStr = String(thamSo[2]).trim();
+  const soNguoiStr = thamSo.length === 4 ? String(thamSo[3]).trim() : '1';
+  const kt = kiemTraKhungGio({ ngay, gio, phutStr, soNguoiStr, nhanNgayQua: 'Không kiểm tra được ngày đã qua' });
+  if (kt.loi) {
+    return { ma: 1, loi: [kt.loi] };
+  }
+
+  const dsPhong = docDuLieu('phong');
+  const dsLichNgay = docDuLieu('lich_dat').filter(l => l.ngay === ngay);
+  const phongTrong = dsPhong.filter(p => {
+    if (p.cho < kt.soNguoi) return false;
+    return !dsLichNgay.some(
+      l => chuanHoaMa(l.phong) === chuanHoaMa(p.ma) && coTrungGio(kt.batDauPhut, kt.soPhut, thanhPhut(l.bat_dau), l.so_phut),
+    );
+  });
+
+  if (!phongTrong.length) {
+    return { ma: 0, dong: ['Không còn phòng trống phù hợp'] };
+  }
+  return {
+    ma: 0,
+    dong: phongTrong.map(p => `${p.ma} | ${p.ten} | ${p.cho} chỗ`),
+  };
+}
+
 // Chạy một lệnh. thamSo: mảng chữ sau "node src/app.js", ví dụ ['lich', '2026-12-21'].
 // Trả { ma: mã thoát, dong: các dòng in ra màn hình (console.log), loi: các dòng báo lỗi (console.error) }.
 function chay(thamSo) {
@@ -154,6 +188,7 @@ function chay(thamSo) {
   if (lenh === 'lich') return lenhLich(con);
   if (lenh === 'dat') return lenhDat(con);
   if (lenh === 'huy') return lenhHuy(con);
+  if (lenh === 'trong') return lenhTrong(con);
   return { ma: 1, loi: CACH_DUNG };
 }
 
@@ -164,4 +199,4 @@ if (require.main === module) {
   process.exitCode = kq.ma;
 }
 
-module.exports = { chay, CACH_DUNG, lenhPhong, lenhLich, sinhMaDat, lenhDat, lenhHuy };
+module.exports = { chay, CACH_DUNG, lenhPhong, lenhLich, sinhMaDat, lenhDat, lenhHuy, lenhTrong };
